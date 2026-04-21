@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>To-Do UI Pro</title>
+
+<style>
+body {
+    font-family: 'Segoe UI', sans-serif;
+    margin: 0;
+    background: linear-gradient(135deg, #6a5acd, #4b6cb7);
+    display: flex;
+    justify-content: center;
+    padding: 30px;
+}
+
+.container {
+    background: #f9f9fb;
+    width: 700px;
+    border-radius: 15px;
+    padding: 20px;
+}
+
+h1 {
+    text-align: center;
+    color: #5a4fcf;
+}
+
+.top {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 15px;
+}
+
+input, select {
+    padding: 10px;
+    border-radius: 8px;
+    border: 1px solid #ccc;
+}
+
+button {
+    background: #6a5acd;
+    color: white;
+    border: none;
+    padding: 10px;
+    border-radius: 8px;
+    cursor: pointer;
+}
+
+.filters {
+    display: flex;
+    gap: 10px;
+    margin: 10px 0;
+}
+
+.filters button {
+    background: #ddd;
+    color: black;
+}
+
+.task {
+    background: white;
+    padding: 10px;
+    margin: 10px 0;
+    border-radius: 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.task span {
+    display: block;
+}
+
+.low { border-left: 5px solid green; }
+.medium { border-left: 5px solid orange; }
+.high { border-left: 5px solid red; }
+
+.done {
+    text-decoration: line-through;
+    color: gray;
+}
+
+.actions button {
+    margin-left: 5px;
+}
+
+.stats {
+    display: flex;
+    justify-content: space-around;
+    margin-top: 15px;
+    background: white;
+    padding: 10px;
+    border-radius: 10px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<h1>To-Do List</h1>
+
+<div class="top">
+    <input id="taskInput" placeholder="What do you need to do?">
+    <input type="date" id="date">
+    <select id="priority">
+        <option value="low">Low</option>
+        <option value="medium">Medium</option>
+        <option value="high">High</option>
+    </select>
+    <button onclick="addTask()">Add</button>
+</div>
+
+<input id="search" placeholder="Search..." onkeyup="renderTasks()">
+
+<div class="filters">
+    <button onclick="setFilter('all')">All</button>
+    <button onclick="setFilter('pending')">Pending</button>
+    <button onclick="setFilter('done')">Completed</button>
+</div>
+
+<div id="taskList"></div>
+
+<div class="stats">
+    <div>Total: <span id="total"></span></div>
+    <div>Pending: <span id="pending"></span></div>
+    <div>Done: <span id="done"></span></div>
+</div>
+
+</div>
+
+<script>
+let tasks = JSON.parse(localStorage.getItem("tasks")) || [];
+let filter = "all";
+
+function save() {
+    localStorage.setItem("tasks", JSON.stringify(tasks));
+}
+
+function addTask() {
+    let text = taskInput.value.trim();
+    let date = document.getElementById("date").value;
+    let priority = document.getElementById("priority").value;
+
+    if (!text) return;
+
+    tasks.push({text, date, priority, done:false});
+    save();
+    renderTasks();
+    taskInput.value = "";
+}
+
+function setFilter(f) {
+    filter = f;
+    renderTasks();
+}
+
+function renderTasks() {
+    let list = document.getElementById("taskList");
+    let search = document.getElementById("search").value.toLowerCase();
+
+    list.innerHTML = "";
+
+    let filtered = tasks.filter(t =>
+        t.text.toLowerCase().includes(search) &&
+        (filter==="all" || (filter==="done" && t.done) || (filter==="pending" && !t.done))
+    );
+
+    filtered.forEach((t,i)=>{
+        let div = document.createElement("div");
+        div.className = "task " + t.priority;
+
+        let content = document.createElement("span");
+        content.innerHTML = `
+            <b class="${t.done?'done':''}">${t.text}</b><br>
+            <small>${t.date || ""}</small>
+        `;
+
+        content.onclick = ()=>{
+            t.done=!t.done;
+            save(); renderTasks();
+        };
+
+        let actions = document.createElement("div");
+        actions.className="actions";
+
+        let edit = document.createElement("button");
+        edit.textContent="✏️";
+        edit.onclick=()=>{
+            let nt=prompt("Edit:",t.text);
+            if(nt){t.text=nt; save(); renderTasks();}
+        };
+
+        let del = document.createElement("button");
+        del.textContent="🗑";
+        del.onclick=()=>{
+            tasks.splice(i,1);
+            save(); renderTasks();
+        };
+
+        actions.append(edit,del);
+
+        div.append(content,actions);
+        list.appendChild(div);
+    });
+
+    total.textContent = tasks.length;
+    pending.textContent = tasks.filter(t=>!t.done).length;
+    done.textContent = tasks.filter(t=>t.done).length;
+}
+
+renderTasks();
+</script>
+
+</body>
+</html>
